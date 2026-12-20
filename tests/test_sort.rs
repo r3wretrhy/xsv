@@ -79,6 +79,72 @@ fn sort_numeric() {
     assert_eq!(got, expected);
 }
 
+// "NaN" parses as f64, but it is not ordered. Numeric sort must keep it
+// with the other non-numeric values so the real numbers stay in order.
+#[test]
+fn sort_numeric_nan() {
+    let wrk = Workdir::new("sort_numeric_nan");
+    wrk.create("in.csv", vec![
+        svec!["N"],
+        svec!["3"],
+        svec!["5"],
+        svec!["2"],
+        svec!["2.01"],
+        svec!["NaN"],
+        svec!["not float"],
+        svec!["20"],
+        svec!["0"],
+        svec!["nan"],
+    ]);
+
+    let mut cmd = wrk.command("sort");
+    cmd.arg("-N").arg("in.csv");
+
+    let got: Vec<Vec<String>> = wrk.read_stdout(&mut cmd);
+    let expected = vec![
+        svec!["N"],
+        svec!["NaN"],
+        svec!["not float"],
+        svec!["nan"],
+        svec!["0"],
+        svec!["2"],
+        svec!["2.01"],
+        svec!["3"],
+        svec!["5"],
+        svec!["20"],
+    ];
+    assert_eq!(got, expected);
+}
+
+#[test]
+fn sort_numeric_nan_reverse() {
+    let wrk = Workdir::new("sort_numeric_nan_reverse");
+    wrk.create("in.csv", vec![
+        svec!["3"],
+        svec!["5"],
+        svec!["2"],
+        svec!["2.01"],
+        svec!["NaN"],
+        svec!["2"],
+        svec!["0"],
+    ]);
+
+    let mut cmd = wrk.command("sort");
+    cmd.arg("-n").arg("-N").arg("-R").arg("in.csv");
+
+    let got: Vec<Vec<String>> = wrk.read_stdout(&mut cmd);
+    let expected = vec![
+        svec!["5"],
+        svec!["3"],
+        svec!["2.01"],
+        svec!["2"],
+        svec!["2"],
+        svec!["0"],
+        svec!["NaN"],
+    ];
+    assert_eq!(got, expected);
+}
+
 #[test]
 fn sort_numeric_non_natural() {
     let wrk = Workdir::new("sort_numeric_non_natural");

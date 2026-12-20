@@ -153,7 +153,10 @@ fn next_num<'a, X>(xs: &mut X) -> Option<Number>
         .and_then(|bytes| from_utf8(bytes).ok())
         .and_then(|s| {
             if let Ok(i) = s.parse::<i64>() { Some(Number::Int(i)) }
-            else if let Ok(f) = s.parse::<f64>() { Some(Number::Float(f)) }
-            else { None }
+            else if let Ok(f) = s.parse::<f64>() {
+                // NaN parses as f64 but is not ordered. partial_cmp would
+                // treat it as equal to every number and scramble the sort.
+                if f.is_nan() { None } else { Some(Number::Float(f)) }
+            } else { None }
         })
 }
